@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -44,21 +45,31 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.notlovedbygod.scriptable.container
 import com.notlovedbygod.scriptable.data.ScriptMeta
+import com.notlovedbygod.scriptable.ui.theme.blackTopBarColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Значок скрипта: эмодзи на цветном круге. */
+/** Значок скрипта: эмодзи на тёмном квадрате, цвет скрипта — маленькая точка в углу. */
 @Composable
 fun ScriptBadge(emoji: String, color: Long, size: Dp = 44.dp) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(Color(color)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(emoji, fontSize = (size.value * 0.45f).sp)
+    Box(modifier = Modifier.size(size)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(emoji, fontSize = (size.value * 0.42f).sp)
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(Color(color)),
+        )
     }
 }
 
@@ -146,6 +157,7 @@ fun ScriptPickerScreen(title: String, subtitle: String, onPick: (String) -> Unit
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = blackTopBarColors(),
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
@@ -176,7 +188,7 @@ fun ScriptPickerScreen(title: String, subtitle: String, onPick: (String) -> Unit
 @Composable
 fun SectionHeader(text: String) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.notlovedbygod.scriptable.container
+import com.notlovedbygod.scriptable.ui.theme.blackTopBarColors
 import kotlinx.coroutines.launch
 
 /** Символы на панели над клавиатурой: подпись → вставляемый текст. */
@@ -70,6 +71,7 @@ fun EditorScreen(scriptId: String, onBack: () -> Unit, onRun: () -> Unit, onDocs
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = blackTopBarColors(),
                 title = {
                     Column {
                         Text(meta?.name ?: "Скрипт", maxLines = 1, overflow = TextOverflow.Ellipsis)

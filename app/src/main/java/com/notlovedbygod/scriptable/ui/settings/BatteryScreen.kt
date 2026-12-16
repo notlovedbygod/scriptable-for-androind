@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.notlovedbygod.scriptable.ui.theme.blackTopBarColors
 
 private data class VendorTips(val brands: Set<String>, val title: String, val steps: String)
 
@@ -87,6 +88,7 @@ fun BatteryScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = blackTopBarColors(),
                 title = { Text("Батарея и фон") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад") }

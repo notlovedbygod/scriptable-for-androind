@@ -91,8 +91,31 @@ class WidgetImageProcessor(private val http: OkHttpClient, private val density: 
                 ImageNode(src = "ring", width = ring.size, height = ring.size, file = file.absolutePath)
             },
         )
+        val drawings = collectDrawings(withRings.children)
+        val drawingBytes = drawings.sumOf { node ->
+            val (w, h) = drawingSizeDp(node)
+            (w * drawingBaseScale) * (h * drawingBaseScale) * 4.0
+        }
+        val budgetFactor = if (drawingBytes > DRAWING_BUDGET_BYTES) sqrt(DRAWING_BUDGET_BYTES / drawingBytes) else 1.0
+        val drawingScale = drawingBaseScale * budgetFactor
+        var drawingIndex = 0
+        val withDrawings = withRings.copy(
+            children = mapDrawings(withRings.children) { node ->
+                val (w, h) = drawingSizeDp(node)
+                val bitmap = DrawingRenderer.render(
+                    node,
+                    (w * drawingScale).roundToInt(),
+                    (h * drawingScale).roundToInt(),
+                    warn,
+                )
+                val file = File(outDir, "drawing${drawingIndex++}.png")
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
+                ImageNode(src = "drawing", width = w, height = h, file = file.absolutePath)
+            },
+        )
         val gradient = tree.background.gradient?.let { renderGradient(it, family, File(outDir, "gradient.png")) }
-        Result(withRings, gradient?.absolutePath)
+        Result(withDrawings, gradient?.absolutePath)
     }
 
     private suspend fun load(src: String): Bitmap {
@@ -250,6 +273,29 @@ class WidgetImageProcessor(private val http: OkHttpClient, private val density: 
             }
         }
 
+    /** Масштаб рисунков: как у кольца, но не больше 2x — иначе картинки съедят лимит Binder. */
+    private val drawingBaseScale: Double get() = min(density, 2f).toDouble()
+
+    private fun drawingSizeDp(node: DrawingNode): Pair<Float, Float> =
+        (node.width ?: node.canvasWidth) to (node.height ?: node.canvasHeight)
+
+    private fun collectDrawings(nodes: List<WidgetNode>): List<DrawingNode> = nodes.flatMap { node ->
+        when (node) {
+            is DrawingNode -> listOf(node)
+            is StackNode -> collectDrawings(node.children)
+            else -> emptyList()
+        }
+    }
+
+    private fun mapDrawings(nodes: List<WidgetNode>, transform: (DrawingNode) -> WidgetNode): List<WidgetNode> =
+        nodes.map { node ->
+            when (node) {
+                is DrawingNode -> transform(node)
+                is StackNode -> node.copy(children = mapDrawings(node.children, transform))
+                else -> node
+            }
+        }
+
     private fun collectImages(nodes: List<WidgetNode>): List<ImageNode> = nodes.flatMap { node ->
         when (node) {
             is ImageNode -> listOf(node)
@@ -270,6 +316,7 @@ class WidgetImageProcessor(private val http: OkHttpClient, private val density: 
 
     private companion object {
         const val BUDGET_BYTES = 220_000.0
+        const val DRAWING_BUDGET_BYTES = 200_000.0
         const val MAX_DOWNLOAD_BYTES = 5L * 1024 * 1024
         const val MAX_DECODE_PX = 1024
         const val DEFAULT_MAX_DP = 120f

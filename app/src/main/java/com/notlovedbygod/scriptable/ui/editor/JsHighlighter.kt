@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
@@ -175,13 +176,13 @@ data class SyntaxPalette(
 
     companion object {
         val Dark = SyntaxPalette(
-            keyword = SpanStyle(color = Color(0xFFC792EA)),
-            literal = SpanStyle(color = Color(0xFFFF5370)),
-            string = SpanStyle(color = Color(0xFFC3E88D)),
-            number = SpanStyle(color = Color(0xFFF78C6C)),
-            comment = SpanStyle(color = Color(0xFF7F86A8), fontStyle = FontStyle.Italic),
-            api = SpanStyle(color = Color(0xFF82AAFF)),
-            function = SpanStyle(color = Color(0xFFFFCB6B)),
+            keyword = SpanStyle(color = Color(0xFFFFFFFF), fontWeight = FontWeight.Bold),
+            literal = SpanStyle(color = Color(0xFFD0D0D0), fontWeight = FontWeight.Bold),
+            string = SpanStyle(color = Color(0xFFA8A8A8)),
+            number = SpanStyle(color = Color(0xFFD0D0D0)),
+            comment = SpanStyle(color = Color(0xFF5C5C5C), fontStyle = FontStyle.Italic),
+            api = SpanStyle(color = Color(0xFFE0E0E0)),
+            function = SpanStyle(color = Color(0xFFC8C8C8)),
         )
         val Light = SyntaxPalette(
             keyword = SpanStyle(color = Color(0xFF7C3AED)),

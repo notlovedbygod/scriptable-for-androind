@@ -12,6 +12,10 @@ object WidgetValidator {
     const val DEFAULT_REFRESH_MINUTES = 30
     const val MAX_REFRESH_MINUTES = 24 * 60
     private const val MAX_TEXT = 1000
+    const val MAX_DRAW_OPS = 400
+    const val MAX_DRAW_SIZE = 400f
+    private const val MAX_POINTS = 1000
+    private const val MAX_PATH = 20_000
 
     fun normalize(tree: WidgetTree, warnings: MutableList<String>): WidgetTree {
         val refresh = tree.refreshAfter?.let { requested ->
@@ -50,6 +54,8 @@ object WidgetValidator {
                 } else {
                     node.copy(
                         gap = node.gap.coerceIn(0f, 64f),
+                        padding = node.padding.finiteOr(0f).coerceIn(0f, 48f),
+                        cornerRadius = node.cornerRadius.finiteOr(0f).coerceIn(0f, 100f),
                         children = normalizeChildren(node.children, depth + 1, warnings),
                     )
                 }
@@ -70,7 +76,47 @@ object WidgetValidator {
                     label = node.label.take(12),
                     labelSize = node.labelSize.coerceIn(6f, 48f),
                 )
+                is ProgressNode -> node.copy(
+                    value = node.value.finiteOr(0f).coerceIn(0f, 1f),
+                    height = node.height.finiteOr(6f).coerceIn(1f, 40f),
+                    width = node.width?.finiteOr(100f)?.coerceIn(8f, 400f),
+                )
+                is DividerNode -> node.copy(thickness = node.thickness.finiteOr(1f).coerceIn(0.5f, 20f))
+                is DrawingNode -> normalizeDrawing(node, warnings)
             }
         }
     }
+
+    /** Холст до 400×400 dp, не больше [MAX_DRAW_OPS] операций, только конечные числа. */
+    fun normalizeDrawing(node: DrawingNode, warnings: MutableList<String>): DrawingNode {
+        val ops = if (node.ops.size > MAX_DRAW_OPS) {
+            warnings += "В рисунке ${node.ops.size} операций: используются первые $MAX_DRAW_OPS"
+            node.ops.take(MAX_DRAW_OPS)
+        } else {
+            node.ops
+        }
+        val valid = ops.filter { it.isFinite() }
+        if (valid.size < ops.size) warnings += "Рисунок: ${ops.size - valid.size} операций с NaN/Infinity пропущено"
+        return node.copy(
+            canvasWidth = node.canvasWidth.finiteOr(100f).coerceIn(1f, MAX_DRAW_SIZE),
+            canvasHeight = node.canvasHeight.finiteOr(100f).coerceIn(1f, MAX_DRAW_SIZE),
+            width = node.width?.finiteOr(100f)?.coerceIn(1f, MAX_DRAW_SIZE),
+            height = node.height?.finiteOr(100f)?.coerceIn(1f, MAX_DRAW_SIZE),
+            ops = valid.map { op ->
+                op.copy(
+                    points = op.points.take(MAX_POINTS * 2),
+                    path = op.path?.take(MAX_PATH),
+                    text = op.text?.take(MAX_TEXT),
+                    strokeWidth = op.strokeWidth.coerceIn(0f, 100f),
+                    size = op.size.coerceIn(1f, 200f),
+                )
+            },
+        )
+    }
+
+    private fun DrawOp.isFinite(): Boolean =
+        listOf(x, y, w, h, r, x2, y2, start, sweep, strokeWidth, radius, size).all { it.isFinite() } &&
+            points.all { it.isFinite() }
+
+    private fun Float.finiteOr(fallback: Float): Float = if (isFinite()) this else fallback
 }

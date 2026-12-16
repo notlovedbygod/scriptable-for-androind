@@ -21,6 +21,30 @@ val API_DOCS: List<ApiSection> = listOf(
                 "Отложенный вызов. Скрипт завершится только после выполнения всех таймеров.",
                 "const id = setTimeout(() => console.log(\"позже\"), 500);",
             ),
+            ApiEntry(
+                "Неизвестные функции",
+                "Обращение к несуществующей функции API (опечатка или функция из более новой версии) бросает " +
+                    "TypeError «Функция ns.имя недоступна в этой версии приложения». Для проверки элементов " +
+                    "виджета используйте widget.supports(name).",
+                "if (widget.supports(\"progress\")) w.progress(0.5);",
+            ),
+            ApiEntry(
+                "await importModule(nameOrUrl)",
+                "Подключает модуль в стиле CommonJS (module.exports / exports). Имя — скрипт приложения с таким " +
+                    "названием или файл filesDir/modules/<имя>.js; https-URL скачивается (до 512 КБ) и кэшируется — " +
+                    "без сети используется сохранённая копия. Повторный импорт за запуск возвращает тот же объект.",
+                "// скрипт «utils»: module.exports = { twice: (x) => x * 2 };\nconst utils = await importModule(\"utils\");\nconsole.log(utils.twice(21));",
+            ),
+            ApiEntry(
+                "atob(str) / btoa(str)",
+                "Base64 как в браузере: btoa принимает только Latin-1. Для текста с кириллицей — base64.encode/decode.",
+                "console.log(btoa(\"hello\"), atob(\"aGVsbG8=\"));",
+            ),
+            ApiEntry(
+                "base64.encode(str, { url }) / base64.decode(str)",
+                "Base64 для UTF-8 строк. { url: true } — base64url без «=»; decode понимает оба варианта.",
+                "const payload = JSON.parse(base64.decode(token.split(\".\")[1]));",
+            ),
         ),
     ),
     ApiSection(
@@ -52,6 +76,12 @@ val API_DOCS: List<ApiSection> = listOf(
                 "await http.request({ method, url, headers, body, timeoutMs })",
                 "Произвольный запрос (PUT, DELETE, PATCH…). timeoutMs по умолчанию 30000.",
                 "try {\n  const r = await http.request({ method: \"DELETE\", url: \"https://httpbin.org/delete\" });\n  console.log(r.ok);\n} catch (e) {\n  console.error(e.name, e.message);\n}",
+            ),
+            ApiEntry(
+                "await fetch(url, { method, headers, body })",
+                "Упрощённый fetch как в браузере: { ok, status, url, headers.get(name), text(), json() }; " +
+                    "text() и json() возвращают Promise.",
+                "const r = await fetch(\"https://api.github.com/zen\");\nconsole.log(await r.text());",
             ),
         ),
     ),
@@ -130,6 +160,11 @@ val API_DOCS: List<ApiSection> = listOf(
                 "Тёмная тема; сеть: \"wifi\" | \"cellular\" | \"ethernet\" | \"vpn\" | \"other\" | \"none\"; screen: { width, height, density } в пикселях.",
                 "console.log(device.networkType, device.screen.width);",
             ),
+            ApiEntry(
+                "device.timeZone / utcOffsetMinutes",
+                "Часовой пояс системы (например, \"Asia/Almaty\") и текущее смещение от UTC в минутах.",
+                "console.log(device.timeZone, device.utcOffsetMinutes / 60);",
+            ),
         ),
     ),
     ApiSection(
@@ -193,8 +228,8 @@ val API_DOCS: List<ApiSection> = listOf(
                 "const w = widget.create({ background: { colors: [\"#ff512f\", \"#dd2476\"], angle: 45 }, padding: 12 });",
             ),
             ApiEntry(
-                "w.text(str, { size, weight, color, maxLines, align })",
-                "Текст. weight: \"bold\" | \"normal\"; align: \"start\" | \"center\" | \"end\".",
+                "w.text(str, { size, weight, color, maxLines, align, mono })",
+                "Текст. weight: \"bold\" | \"normal\"; align: \"start\" | \"center\" | \"end\"; mono: true — моноширинный шрифт.",
                 "w.text(\"Привет\", { size: 20, weight: \"bold\", color: \"#ffffff\" });",
             ),
             ApiEntry(
@@ -213,9 +248,31 @@ val API_DOCS: List<ApiSection> = listOf(
                 "w.ring(0.24, { size: 64, color: \"#10A37F\", label: \"24%\" });",
             ),
             ApiEntry(
-                "w.row(fn, { gap, align }) / w.column(fn, { gap, align })",
-                "Горизонтальный/вертикальный блок. Для row align: \"top\" | \"center\" | \"bottom\".",
-                "w.row((r) => {\n  r.text(\"☀️\", { size: 24 });\n  r.spacer();\n  r.text(\"+21°\", { size: 24 });\n}, { align: \"center\" });",
+                "w.progress(value, { color, track, height, width })",
+                "Полоса прогресса (value 0…1) на всю ширину блока или шириной width. height по умолчанию 6. " +
+                    "Цвета применяются на Android 12+, ниже — цвета системы.",
+                "w.progress(0.7, { color: \"#10A37F\", track: \"#333333\", height: 8 });",
+            ),
+            ApiEntry(
+                "w.divider({ color, thickness })",
+                "Линия-разделитель: в столбце горизонтальная, в строке вертикальная. thickness по умолчанию 1.",
+                "w.divider({ color: \"#33FFFFFF\" });",
+            ),
+            ApiEntry(
+                "w.drawing(d, { width, height })",
+                "Рисунок из draw.create() (см. раздел draw). По умолчанию размер равен размеру холста.",
+                "const d = draw.create(100, 40);\nd.polyline([[0, 30], [50, 10], [100, 20]], { color: \"#10A37F\" });\nw.drawing(d, { width: 200, height: 80 });",
+            ),
+            ApiEntry(
+                "w.row(fn, opts) / w.column(fn, opts)",
+                "Горизонтальный/вертикальный блок. opts: gap, align (для row: \"top\" | \"center\" | \"bottom\"), " +
+                    "background, padding, cornerRadius (скругление на Android 12+), fill: true — на всю ширину.",
+                "w.row((r) => {\n  r.text(\"☀️\", { size: 24 });\n  r.spacer();\n  r.text(\"+21°\", { size: 24 });\n}, { align: \"center\", background: \"#22FFFFFF\", padding: 8, cornerRadius: 12 });",
+            ),
+            ApiEntry(
+                "w.card(fn, { background, padding, cornerRadius, gap })",
+                "Карточка: столбец на всю ширину с фоном (по умолчанию полупрозрачный белый), padding 12 и скруглением 16.",
+                "w.card((c) => {\n  c.text(\"Задачи\", { weight: \"bold\" });\n  c.text(\"3 из 5\", { mono: true });\n}, { gap: 4 });",
             ),
             ApiEntry(
                 "w.refreshAfter(minutes)",
@@ -223,6 +280,85 @@ val API_DOCS: List<ApiSection> = listOf(
                 "w.refreshAfter(60);",
             ),
             ApiEntry("widget.set(w)", "Передать виджет на главный экран.", "widget.set(w);"),
+            ApiEntry(
+                "widget.supports(name)",
+                "Есть ли в этой версии приложения элемент виджета (\"ring\", \"progress\", \"card\", \"drawing\"…).",
+                "if (!widget.supports(\"drawing\")) w.text(\"Обновите приложение\");",
+            ),
+        ),
+    ),
+    ApiSection(
+        "draw",
+        "Свободное рисование, как DrawContext в Scriptable: операции записываются и рендерятся в PNG на телефоне. " +
+            "Координаты — dp холста (до 400×400), не больше 400 операций. Углы дуг: 0° — 12 часов, по часовой стрелке. " +
+            "Для фигур color — заливка, stroke/strokeWidth — обводка; fill: false — только контур цветом color.",
+        listOf(
+            ApiEntry(
+                "draw.create(width, height)",
+                "Новый холст. d.width / d.height — его размер.",
+                "const d = draw.create(120, 60);",
+            ),
+            ApiEntry(
+                "d.rect(x, y, w, h, { color, radius, stroke, strokeWidth })",
+                "Прямоугольник, radius — скругление углов.",
+                "d.rect(0, 0, 120, 60, { color: \"#1C1C1C\", radius: 12 });",
+            ),
+            ApiEntry(
+                "d.circle(cx, cy, r, { color, stroke, strokeWidth })",
+                "Круг.",
+                "d.circle(30, 30, 6, { color: \"#EF4444\" });",
+            ),
+            ApiEntry(
+                "d.line(x1, y1, x2, y2, { color, width, cap })",
+                "Отрезок. cap: \"butt\" (по умолчанию) | \"round\".",
+                "d.line(0, 59, 120, 59, { color: \"#333333\" });",
+            ),
+            ApiEntry(
+                "d.polyline([[x, y], ...], { color, width, cap })",
+                "Ломаная (например, график-спарклайн). width по умолчанию 2, cap — \"round\".",
+                "const pts = [3, 8, 5, 2, 9].map((v, i) => [i * 30, 60 - v * 6]);\nd.polyline(pts, { color: \"#10A37F\", width: 2 });",
+            ),
+            ApiEntry(
+                "d.arc(cx, cy, r, startDeg, sweepDeg, { color, width, cap })",
+                "Дуга окружности. Кольцо прогресса: дорожка на 360° и дуга на 360°·p.",
+                "d.arc(30, 30, 24, 0, 360, { color: \"#333333\", width: 6 });\nd.arc(30, 30, 24, 0, 360 * 0.7, { color: \"#10A37F\", width: 6 });",
+            ),
+            ApiEntry(
+                "d.path(svg, { color, stroke, strokeWidth, fill })",
+                "SVG-путь из команд M L H V Q C Z (строчные — относительные координаты).",
+                "d.path(\"M10 50 L30 10 L50 50 Z\", { color: \"#F5A524\" });",
+            ),
+            ApiEntry(
+                "d.text(str, x, y, { size, color, bold, align, mono })",
+                "Текст; y — базовая линия, align: \"left\" | \"center\" | \"right\" относительно x.",
+                "d.text(\"70%\", 30, 35, { size: 14, bold: true, align: \"center\" });",
+            ),
+            ApiEntry(
+                "await d.toBase64()",
+                "PNG в base64: можно передать в w.image() или сохранить через fs.writeText().",
+                "const png = await d.toBase64();\nw.image(png, { width: 120, height: 60 });",
+            ),
+        ),
+    ),
+    ApiSection(
+        "format",
+        "Форматирование дат и чисел. Даты — в языке и часовом поясе устройства.",
+        listOf(
+            ApiEntry(
+                "format.date(msOrDate, pattern)",
+                "Шаблон SimpleDateFormat: \"HH:mm\", \"d MMM, EEE\", \"dd.MM.yyyy\" (по умолчанию \"dd.MM.yyyy HH:mm\").",
+                "console.log(format.date(Date.now(), \"d MMM, EEE HH:mm\"));",
+            ),
+            ApiEntry(
+                "format.relative(msOrDate)",
+                "Относительное время: \"через 2 ч 14 мин\", \"5 мин назад\", \"сейчас\".",
+                "console.log(\"сброс \" + format.relative(resetAt));",
+            ),
+            ApiEntry(
+                "format.number(n, digits?)",
+                "Число с разделением разрядов узким пробелом и digits знаками после запятой.",
+                "console.log(format.number(1234567.891, 2)); // 1 234 567,89",
+            ),
         ),
     ),
 )

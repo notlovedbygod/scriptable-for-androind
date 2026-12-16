@@ -20,6 +20,7 @@ import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -43,6 +44,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -282,6 +284,7 @@ private fun NodeView(node: WidgetNode, render: RenderContext, modifier: GlanceMo
                     fontSize = node.size.sp,
                     fontWeight = if (node.bold) FontWeight.Bold else FontWeight.Normal,
                     textAlign = textAlign(node.align),
+                    fontFamily = if (node.mono) FontFamily.Monospace else null,
                 ),
                 maxLines = if (node.maxLines > 0) node.maxLines else Int.MAX_VALUE,
             )
@@ -300,26 +303,72 @@ private fun NodeView(node: WidgetNode, render: RenderContext, modifier: GlanceMo
         is SpacerNode -> Spacer(modifier.size((node.size ?: 0f).dp))
         // Кольца заменяются картинками ещё при обработке снимка; сюда попадают только без файла.
         is RingNode -> Spacer(modifier.size(node.size.dp))
+        // Рисунки тоже заменяются картинками; сюда попадают только если рендер не удался.
+        is DrawingNode -> Spacer(modifier.size((node.width ?: node.canvasWidth).dp, (node.height ?: node.canvasHeight).dp))
+        is ProgressNode -> {
+            val color = parseColorOrNull(node.color)?.let { Color(it) } ?: render.textColor
+            val track = parseColorOrNull(node.track)?.let { Color(it) } ?: color.copy(alpha = 0.25f)
+            val fixedWidth = node.width
+            // Цвета полосы Glance применяет на Android 12+, ниже — цвета системной темы.
+            LinearProgressIndicator(
+                progress = node.value,
+                modifier = (if (fixedWidth != null) modifier.width(fixedWidth.dp) else modifier.fillMaxWidth())
+                    .height(node.height.dp)
+                    .cornerRadius((node.height / 2f).dp),
+                color = ColorProvider(color),
+                backgroundColor = ColorProvider(track),
+            )
+        }
+        is DividerNode -> {
+            val color = parseColorOrNull(node.color)?.let { Color(it) } ?: render.textColor.copy(alpha = 0.2f)
+            val line = if (inColumn) {
+                modifier.fillMaxWidth().height(node.thickness.dp)
+            } else {
+                modifier.fillMaxHeight().width(node.thickness.dp)
+            }
+            Box(modifier = line.background(color)) {}
+        }
         is StackNode -> {
             val flexible = node.children.any { it is SpacerNode && it.size == null }
-            if (node.isRow) {
-                Row(
-                    modifier = if (flexible) modifier.fillMaxWidth() else modifier,
-                    verticalAlignment = verticalAlignment(node.align),
-                ) {
-                    RowChildren(node.children, node.gap, render)
+            val wide = node.fill || (flexible && node.isRow)
+            val tall = flexible && !node.isRow
+            var outer = modifier
+            if (wide) outer = outer.fillMaxWidth()
+            if (tall) outer = outer.fillMaxHeight()
+            val stackBackground = parseColorOrNull(node.background)
+            if (stackBackground != null || node.cornerRadius > 0f) {
+                // Отступ gap задан паддингом modifier; фон рисуем во вложенном блоке, чтобы gap
+                // остался снаружи фона.
+                var inner: GlanceModifier = GlanceModifier
+                if (wide) inner = inner.fillMaxWidth()
+                if (tall) inner = inner.fillMaxHeight()
+                if (stackBackground != null) inner = inner.background(Color(stackBackground))
+                if (node.cornerRadius > 0f) inner = inner.cornerRadius(node.cornerRadius.dp)
+                Box(modifier = outer) {
+                    StackLayout(node, render, inner.paddingIfPositive(node.padding))
                 }
             } else {
-                Column(
-                    modifier = if (flexible) modifier.fillMaxHeight() else modifier,
-                    horizontalAlignment = horizontalAlignment(node.align),
-                ) {
-                    ColumnChildren(node.children, node.gap, render)
-                }
+                StackLayout(node, render, outer.paddingIfPositive(node.padding))
             }
         }
     }
 }
+
+@Composable
+private fun StackLayout(node: StackNode, render: RenderContext, modifier: GlanceModifier) {
+    if (node.isRow) {
+        Row(modifier = modifier, verticalAlignment = verticalAlignment(node.align)) {
+            RowChildren(node.children, node.gap, render)
+        }
+    } else {
+        Column(modifier = modifier, horizontalAlignment = horizontalAlignment(node.align)) {
+            ColumnChildren(node.children, node.gap, render)
+        }
+    }
+}
+
+private fun GlanceModifier.paddingIfPositive(value: Float): GlanceModifier =
+    if (value > 0f) padding(value.dp) else this
 
 private fun horizontalAlignment(value: String): Alignment.Horizontal = when (value) {
     "center" -> Alignment.Horizontal.CenterHorizontally

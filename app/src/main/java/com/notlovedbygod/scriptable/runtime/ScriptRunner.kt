@@ -7,9 +7,12 @@ import com.notlovedbygod.scriptable.runtime.api.AppApi
 import com.notlovedbygod.scriptable.runtime.api.ClipboardApi
 import com.notlovedbygod.scriptable.runtime.api.ConsoleApi
 import com.notlovedbygod.scriptable.runtime.api.DeviceApi
+import com.notlovedbygod.scriptable.runtime.api.DrawApi
+import com.notlovedbygod.scriptable.runtime.api.FormatApi
 import com.notlovedbygod.scriptable.runtime.api.FsApi
 import com.notlovedbygod.scriptable.runtime.api.HttpApi
 import com.notlovedbygod.scriptable.runtime.api.KeychainApi
+import com.notlovedbygod.scriptable.runtime.api.ModuleApi
 import com.notlovedbygod.scriptable.runtime.api.NotifyApi
 import com.notlovedbygod.scriptable.runtime.api.StorageApi
 import com.notlovedbygod.scriptable.runtime.api.UiApi
@@ -62,7 +65,7 @@ class ScriptRunner(private val app: AppContainer) {
 
     private val modules: List<NativeModule> = listOf(
         ConsoleApi, HttpApi, FsApi, StorageApi, KeychainApi, NotifyApi,
-        ClipboardApi, DeviceApi, UiApi, AppApi, WidgetApi,
+        ClipboardApi, DeviceApi, UiApi, AppApi, WidgetApi, FormatApi, DrawApi, ModuleApi,
     )
 
     private val _stuckRuns = MutableStateFlow(0)

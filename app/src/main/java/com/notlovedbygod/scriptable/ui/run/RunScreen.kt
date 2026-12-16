@@ -51,6 +51,7 @@ import com.notlovedbygod.scriptable.runtime.LogLine
 import com.notlovedbygod.scriptable.runtime.RunSession
 import com.notlovedbygod.scriptable.runtime.RunSource
 import com.notlovedbygod.scriptable.runtime.RunStatus
+import com.notlovedbygod.scriptable.ui.theme.blackTopBarColors
 import com.notlovedbygod.scriptable.util.restartApp
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -94,6 +95,7 @@ private fun RunScreen(session: RunSession?, notFound: Boolean, onClose: () -> Un
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = blackTopBarColors(),
                 title = {
                     Column {
                         Text(session?.request?.scriptName ?: "Запуск", maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -207,7 +209,7 @@ private fun ConsoleView(session: RunSession, follow: Boolean) {
     val snapshot = remember(revision) { session.snapshot() }
     val listState = rememberLazyListState()
     val colors = MaterialTheme.colorScheme
-    val warnColor = Color(0xFFF9A825)
+    val warnColor = Color(0xFFE0B050)
 
     LaunchedEffect(revision, follow) {
         if (follow && snapshot.lines.isNotEmpty()) listState.scrollToItem(snapshot.lines.size)

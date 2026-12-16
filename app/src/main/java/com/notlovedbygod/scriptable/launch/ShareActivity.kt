@@ -1,9 +1,11 @@
 package com.notlovedbygod.scriptable.launch
 
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -27,7 +29,10 @@ import kotlinx.serialization.json.put
 /** Цель «Поделиться»: пользователь выбирает скрипт, текст передаётся в app.args.text. */
 class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.BLACK),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.BLACK),
+        )
         super.onCreate(savedInstanceState)
         val sharedIntent = intent
         setContent {

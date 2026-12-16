@@ -25,7 +25,10 @@ fun InputStream.readBytesLimited(limit: Long): ByteArray {
         val read = read(buffer)
         if (read < 0) break
         total += read
-        if (total > limit) throw IOException("Слишком большой объём данных (больше ${limit / 1024 / 1024} МБ)")
+        if (total > limit) {
+            val size = if (limit >= 1024 * 1024) "${limit / 1024 / 1024} МБ" else "${limit / 1024} КБ"
+            throw IOException("Слишком большой объём данных (больше $size)")
+        }
         out.write(buffer, 0, read)
     }
     return out.toByteArray()

@@ -143,6 +143,7 @@ console.log(device.manufacturer, device.model, device.brand, device.androidVersi
 console.log(device.batteryLevel, device.isCharging, device.isDarkMode);
 console.log(device.networkType);   // "wifi" | "cellular" | "ethernet" | "vpn" | "other" | "none"
 console.log(device.screen);        // { width, height, density } в пикселях
+console.log(device.timeZone, device.utcOffsetMinutes);   // "Asia/Almaty", 300
 ```
 
 ### ui — диалоги
@@ -167,6 +168,47 @@ app.openUrl("https://example.com");
 app.share("текст");
 app.exit("результат");   // досрочное завершение
 ```
+
+### format — даты и числа
+
+```js
+format.date(Date.now(), "d MMM, EEE HH:mm");   // SimpleDateFormat, язык и часовой пояс устройства
+format.relative(Date.now() + 8040000);         // "через 2 ч 14 мин"; в прошлом — "5 мин назад"
+format.number(1234567.891, 2);                 // "1 234 567,89"
+```
+
+### fetch, base64, atob/btoa
+
+```js
+const r = await fetch("https://api.github.com/zen", { headers: { Accept: "text/plain" } });
+console.log(r.ok, r.status, r.headers.get("content-type"), await r.text());   // и await r.json()
+
+btoa("hello"); atob("aGVsbG8=");                // как в браузере (только Latin-1)
+base64.encode("Привет");                        // UTF-8; { url: true } — base64url без «=»
+base64.decode("0J_RgNC40LLQtdGC");              // понимает и base64, и base64url
+```
+
+### importModule — общий код
+
+Модуль пишется в стиле CommonJS. Имя — другой скрипт приложения с таким названием или файл
+`filesDir/modules/<имя>.js`; https-URL скачивается (до 512 КБ) и кэшируется в `filesDir/modules/`,
+без сети используется сохранённая копия. Повторный импорт за один запуск возвращает тот же объект.
+
+```js
+// скрипт «utils»:
+module.exports = { twice: (x) => x * 2 };
+
+// другой скрипт:
+const utils = await importModule("utils");
+const lib = await importModule("https://example.com/lib.js");
+console.log(utils.twice(21));
+```
+
+### Неизвестные функции
+
+Обращение к несуществующей функции API (`w.foo()`, `http.fetchAll()`) сразу бросает
+`TypeError: Функция w.foo недоступна в этой версии приложения.` Проверить, есть ли элемент виджета,
+можно через `widget.supports("progress")`.
 
 ## Виджеты
 
@@ -196,6 +238,22 @@ w.refreshAfter(30);   // минут до следующего обновлени
 widget.set(w);
 ```
 
+Дополнительные элементы и оформление блоков:
+
+```js
+w.text("12:30", { size: 20, mono: true });                     // моноширинный шрифт
+w.progress(0.7, { color: "#10A37F", track: "#333333", height: 8 }); // полоса прогресса (width — фиксированная ширина)
+w.divider({ color: "#33FFFFFF", thickness: 1 });              // линия (в row — вертикальная)
+w.row((r) => r.text("в рамке"), { background: "#22FFFFFF", padding: 8, cornerRadius: 12, fill: true });
+w.card((c) => {                                                // столбец на всю ширину с фоном
+  c.text("Задачи", { weight: "bold" });
+  c.text("3 из 5");
+}, { gap: 4 });                                                // background, padding = 12, cornerRadius = 16
+if (widget.supports("drawing")) { /* ... */ }
+```
+
+`cornerRadius` блоков работает на Android 12+, цвета полосы прогресса — тоже (ниже — цвета системы).
+
 - `widget.family` — `"small"` (2×2), `"medium"` (4×2) или `"large"` (4×4); при изменении размера скрипт
   перезапускается.
 - Цвета: `#RGB`, `#RRGGBB`, `#AARRGGBB` или имя (`white`). Если цвет текста не задан, он подбирается
@@ -204,6 +262,37 @@ widget.set(w);
   Они обрезаются по центру, скругляются и уменьшаются так, чтобы виджет уложился в лимит Binder.
 - Кнопка «Обновить виджеты» (меню списка или настройки) перезапускает скрипты всех виджетов.
 - Ошибка скрипта показывается прямо в виджете; нажатие открывает скрипт с консолью.
+
+## Рисование (draw)
+
+Как `DrawContext` в Scriptable: скрипт сам рисует что угодно, а телефон рендерит это в PNG.
+Координаты — dp холста (до 400×400), не больше 400 операций. Углы дуг: 0° — 12 часов, по часовой стрелке.
+Для фигур `color` — заливка, `stroke`/`strokeWidth` — обводка, `fill: false` — только контур цветом `color`.
+
+```js
+const d = draw.create(160, 60);
+d.rect(0, 0, 160, 60, { color: "#161616", radius: 12 });
+
+// спарклайн
+const values = [3, 5, 4, 8, 6, 9, 7];
+const pts = values.map((v, i) => [70 + i * 13, 50 - v * 4]);
+d.polyline(pts, { color: "#10A37F", width: 2 });
+d.circle(pts[pts.length - 1][0], pts[pts.length - 1][1], 3, { color: "#10A37F" });
+
+// кольцо прогресса
+d.arc(30, 30, 22, 0, 360, { color: "#333333", width: 6 });
+d.arc(30, 30, 22, 0, 360 * 0.72, { color: "#FFFFFF", width: 6, cap: "round" });
+d.text("72%", 30, 35, { size: 13, bold: true, color: "#FFFFFF", align: "center" });
+
+d.line(0, 59, 160, 59, { color: "#2A2A2A" });
+d.path("M150 8 L156 16 L144 16 Z", { color: "#F5A524" });      // SVG: M L H V Q C Z
+
+const w = widget.create({ background: "#000000" });
+w.drawing(d, { width: 300, height: 112 });   // по умолчанию — размер холста
+widget.set(w);
+
+const png = await d.toBase64();               // PNG в base64: для w.image() или fs.writeText()
+```
 
 ## Ограничения
 

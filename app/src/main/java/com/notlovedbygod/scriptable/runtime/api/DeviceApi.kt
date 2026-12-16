@@ -13,8 +13,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.util.Locale
+import java.util.TimeZone
 
-/** device.*: неизменные сведения считываются один раз, батарея/сеть/тема — при каждом обращении. */
+/** device.*: неизменные сведения считываются один раз, батарея/сеть/тема/часовой пояс — при каждом обращении. */
 object DeviceApi : NativeModule {
     override fun install(registry: NativeRegistry, ctx: RunContext) {
         val context = ctx.context
@@ -36,6 +37,9 @@ object DeviceApi : NativeModule {
                 put("isCharging", battery.isCharging)
                 put("isDarkMode", isDarkMode(context))
                 put("networkType", networkType(context))
+                val zone = TimeZone.getDefault()
+                put("timeZone", zone.id)
+                put("utcOffsetMinutes", zone.getOffset(System.currentTimeMillis()) / 60_000)
                 putJsonObject("screen") {
                     put("width", metrics.widthPixels)
                     put("height", metrics.heightPixels)

@@ -2,6 +2,7 @@ package com.notlovedbygod.scriptable.ui.list
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -26,10 +27,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +64,7 @@ import com.notlovedbygod.scriptable.ui.components.ConfirmDialog
 import com.notlovedbygod.scriptable.ui.components.ScriptBadge
 import com.notlovedbygod.scriptable.ui.components.TextInputDialog
 import com.notlovedbygod.scriptable.ui.components.formatDateTime
+import com.notlovedbygod.scriptable.ui.theme.blackTopBarColors
 
 /** Какой диалог сейчас открыт на экране списка. */
 private sealed interface ListDialog {
@@ -100,6 +104,7 @@ fun ScriptListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = blackTopBarColors(),
                 title = {
                     if (searching) {
                         TextField(
@@ -167,6 +172,9 @@ fun ScriptListScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { dialog = ListDialog.Create },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                 icon = { Icon(Icons.Default.Add, null) },
                 text = { Text("Новый скрипт") },
             )
@@ -287,7 +295,11 @@ private fun ScriptCard(
     onDelete: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
         Box {
             Row(
                 modifier = Modifier

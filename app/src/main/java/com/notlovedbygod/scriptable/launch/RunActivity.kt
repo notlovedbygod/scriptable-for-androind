@@ -2,9 +2,11 @@ package com.notlovedbygod.scriptable.launch
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.notlovedbygod.scriptable.runtime.RunSource
@@ -16,7 +18,10 @@ import kotlinx.serialization.json.JsonObject
 /** Экран запуска скрипта из ярлыка или виджета. */
 class RunActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.BLACK),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.BLACK),
+        )
         super.onCreate(savedInstanceState)
         val scriptId = intent.getStringExtra(EXTRA_SCRIPT_ID)
         if (scriptId == null) {

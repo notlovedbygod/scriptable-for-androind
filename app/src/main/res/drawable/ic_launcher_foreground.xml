@@ -1,23 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Знак «{ ▶ }» в безопасной зоне адаптивной иконки (66dp из 108dp). -->
+<!-- Белый знак «{ }» на чёрном фоне, в безопасной зоне адаптивной иконки (66dp из 108dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M44,34 C38,34 38,38 38,42 L38,50 C38,53 36,54 33,54 C36,54 38,55 38,58 L38,66 C38,70 38,74 44,74"
+        android:pathData="M46,34 C40,34 40,38 40,42 L40,50 C40,53 38,54 35,54 C38,54 40,55 40,58 L40,66 C40,70 40,74 46,74"
         android:strokeWidth="5"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M64,34 C70,34 70,38 70,42 L70,50 C70,53 72,54 75,54 C72,54 70,55 70,58 L70,66 C70,70 70,74 64,74"
+        android:pathData="M62,34 C68,34 68,38 68,42 L68,50 C68,53 70,54 73,54 C70,54 68,55 68,58 L68,66 C68,70 68,74 62,74"
         android:strokeWidth="5"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M49,46 L61,54 L49,62 Z" />
 </vector>

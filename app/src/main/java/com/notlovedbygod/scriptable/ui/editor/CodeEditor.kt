@@ -57,7 +57,7 @@ fun CodeEditor(state: CodeEditorState, modifier: Modifier = Modifier) {
     var codeAreaWidth by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    BoxWithConstraints(modifier.background(colors.surface)) {
+    BoxWithConstraints(modifier.background(colors.background)) {
         val viewportHeight = maxHeight
         Row(Modifier.fillMaxSize().verticalScroll(verticalScroll)) {
             Text(

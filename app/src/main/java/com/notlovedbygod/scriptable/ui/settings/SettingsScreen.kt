@@ -46,6 +46,7 @@ import com.notlovedbygod.scriptable.data.SettingsStore
 import com.notlovedbygod.scriptable.runtime.api.FsApi
 import com.notlovedbygod.scriptable.ui.components.ScriptPickerList
 import com.notlovedbygod.scriptable.ui.components.SectionHeader
+import com.notlovedbygod.scriptable.ui.theme.blackTopBarColors
 import com.notlovedbygod.scriptable.util.restartApp
 import com.notlovedbygod.scriptable.widget.WidgetScheduler
 import kotlinx.coroutines.launch
@@ -69,6 +70,7 @@ fun SettingsScreen(onBack: () -> Unit, onBattery: () -> Unit, onDocs: () -> Unit
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = blackTopBarColors(),
                 title = { Text("Настройки") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад") }

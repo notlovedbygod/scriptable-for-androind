@@ -48,6 +48,8 @@ data class TextNode(
     /** 0 — без ограничения. */
     val maxLines: Int = 0,
     val align: String = "start",
+    /** Моноширинный шрифт. */
+    val mono: Boolean = false,
 ) : WidgetNode()
 
 /** [size] == null — гибкий отступ, занимающий всё свободное место. */
@@ -84,12 +86,85 @@ data class RingNode(
     val labelSize: Float = 14f,
 ) : WidgetNode()
 
+/** Горизонтальная полоса прогресса. [width] == null — на всю ширину блока. */
+@Serializable
+@SerialName("progress")
+data class ProgressNode(
+    /** 0..1 */
+    val value: Float = 0f,
+    val color: String? = null,
+    val track: String? = null,
+    val height: Float = 6f,
+    val width: Float? = null,
+) : WidgetNode()
+
+/** Линия-разделитель: в столбце горизонтальная, в строке вертикальная. */
+@Serializable
+@SerialName("divider")
+data class DividerNode(
+    val color: String? = null,
+    val thickness: Float = 1f,
+) : WidgetNode()
+
+/** Одна операция рисования draw.* (поля, не нужные операции, остаются по умолчанию). */
+@Serializable
+data class DrawOp(
+    /** rect | circle | line | polyline | arc | path | text */
+    val op: String = "",
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val w: Float = 0f,
+    val h: Float = 0f,
+    val r: Float = 0f,
+    val x2: Float = 0f,
+    val y2: Float = 0f,
+    /** Дуга: начальный угол (0° — 12 часов) и размах по часовой стрелке. */
+    val start: Float = 0f,
+    val sweep: Float = 0f,
+    /** Ломаная: x0, y0, x1, y1, … */
+    val points: List<Float> = emptyList(),
+    val path: String? = null,
+    val text: String? = null,
+    val color: String? = null,
+    val stroke: String? = null,
+    val strokeWidth: Float = 1f,
+    val radius: Float = 0f,
+    /** round | butt */
+    val cap: String = "butt",
+    /** false — фигура только обводится цветом color. */
+    val fill: Boolean = true,
+    val size: Float = 14f,
+    val bold: Boolean = false,
+    /** left | center | right */
+    val align: String = "left",
+    val mono: Boolean = false,
+)
+
+/**
+ * Рисунок draw.*: холст [canvasWidth]×[canvasHeight] dp и список операций. Kotlin заранее
+ * рендерит его в PNG и подменяет узел на [ImageNode] размером [width]×[height] (как кольцо).
+ */
+@Serializable
+@SerialName("drawing")
+data class DrawingNode(
+    val canvasWidth: Float = 100f,
+    val canvasHeight: Float = 100f,
+    val width: Float? = null,
+    val height: Float? = null,
+    val ops: List<DrawOp> = emptyList(),
+) : WidgetNode()
+
 @Serializable
 @SerialName("stack")
 data class StackNode(
     val direction: String = "column",
     val gap: Float = 0f,
     val align: String = "start",
+    /** Оформление блока: фон, внутренний отступ, скругление (Android 12+), растяжение по ширине. */
+    val background: String? = null,
+    val padding: Float = 0f,
+    val cornerRadius: Float = 0f,
+    val fill: Boolean = false,
     val children: List<WidgetNode> = emptyList(),
 ) : WidgetNode() {
     val isRow: Boolean get() = direction == "row"
