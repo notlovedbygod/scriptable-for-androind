@@ -59,8 +59,10 @@ fun UiRequestHost() {
     }
 }
 
-private fun optionalText(text: String): (@Composable () -> Unit)? =
-    if (text.isEmpty()) null else @Composable { Text(text) }
+private fun optionalText(text: String): (@Composable () -> Unit)? {
+    if (text.isEmpty()) return null
+    return { Text(text) }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
