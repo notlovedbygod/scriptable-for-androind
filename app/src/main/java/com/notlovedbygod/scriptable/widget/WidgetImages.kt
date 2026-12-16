@@ -83,8 +83,16 @@ class WidgetImageProcessor(private val http: OkHttpClient, private val density: 
                 }
             },
         )
+        var ringIndex = 0
+        val withRings = processed.copy(
+            children = mapRings(processed.children) { ring ->
+                val file = File(outDir, "ring${ringIndex++}.png")
+                renderRing(ring, file)
+                ImageNode(src = "ring", width = ring.size, height = ring.size, file = file.absolutePath)
+            },
+        )
         val gradient = tree.background.gradient?.let { renderGradient(it, family, File(outDir, "gradient.png")) }
-        Result(processed, gradient?.absolutePath)
+        Result(withRings, gradient?.absolutePath)
     }
 
     private suspend fun load(src: String): Bitmap {
@@ -191,6 +199,56 @@ class WidgetImageProcessor(private val http: OkHttpClient, private val density: 
         bitmap.recycle()
         return file
     }
+
+    /**
+     * Рисует кольцо прогресса: дорожка, дуга от 12 часов по часовой стрелке и подпись по центру.
+     * Масштаб ограничен 2x, чтобы картинки не съедали лимит транзакции Binder.
+     */
+    private fun renderRing(ring: RingNode, file: File) {
+        val scale = min(density, 2f)
+        val px = max(1, (ring.size * scale).roundToInt())
+        val stroke = ring.thickness * scale
+        val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val inset = stroke / 2f
+        val oval = RectF(inset, inset, px - inset, px - inset)
+        val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            strokeCap = Paint.Cap.ROUND
+        }
+        arcPaint.color = parseColorOrNull(ring.track) ?: 0xFF3A3A3A.toInt()
+        canvas.drawArc(oval, 0f, 360f, false, arcPaint)
+        if (ring.progress > 0f) {
+            arcPaint.color = parseColorOrNull(ring.color) ?: 0xFF10A37F.toInt()
+            canvas.drawArc(oval, -90f, 360f * ring.progress, false, arcPaint)
+        }
+        if (ring.label.isNotEmpty()) {
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = parseColorOrNull(ring.labelColor) ?: 0xFFFFFFFF.toInt()
+                textSize = ring.labelSize * scale
+                textAlign = Paint.Align.CENTER
+                isFakeBoldText = true
+            }
+            // Ужимаем подпись, если она шире внутреннего диаметра кольца.
+            val maxWidth = px - stroke * 2.6f
+            val width = textPaint.measureText(ring.label)
+            if (width > maxWidth && width > 0f) textPaint.textSize *= maxWidth / width
+            val baseline = px / 2f - (textPaint.descent() + textPaint.ascent()) / 2f
+            canvas.drawText(ring.label, px / 2f, baseline, textPaint)
+        }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    private fun mapRings(nodes: List<WidgetNode>, transform: (RingNode) -> WidgetNode): List<WidgetNode> =
+        nodes.map { node ->
+            when (node) {
+                is RingNode -> transform(node)
+                is StackNode -> node.copy(children = mapRings(node.children, transform))
+                else -> node
+            }
+        }
 
     private fun collectImages(nodes: List<WidgetNode>): List<ImageNode> = nodes.flatMap { node ->
         when (node) {

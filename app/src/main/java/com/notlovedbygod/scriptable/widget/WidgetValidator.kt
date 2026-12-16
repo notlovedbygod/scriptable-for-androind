@@ -63,6 +63,13 @@ object WidgetValidator {
                     cornerRadius = node.cornerRadius.coerceIn(0f, 200f),
                 )
                 is SpacerNode -> node.copy(size = node.size?.coerceIn(0f, 400f))
+                is RingNode -> node.copy(
+                    progress = if (node.progress.isNaN()) 0f else node.progress.coerceIn(0f, 1f),
+                    size = node.size.coerceIn(16f, 200f),
+                    thickness = node.thickness.coerceIn(1f, 40f),
+                    label = node.label.take(12),
+                    labelSize = node.labelSize.coerceIn(6f, 48f),
+                )
             }
         }
     }

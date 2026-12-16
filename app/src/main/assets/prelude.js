@@ -293,6 +293,22 @@
         });
         return b;
       },
+      ring: function (progress, opts) {
+        const o = opts || {};
+        const p = Number(progress);
+        node.children.push({
+          type: "ring",
+          progress: isFinite(p) ? Math.min(1, Math.max(0, p)) : 0,
+          size: Number(o.size) || 64,
+          thickness: Number(o.thickness) || 6,
+          color: o.color === undefined || o.color === null ? null : String(o.color),
+          track: o.track === undefined || o.track === null ? null : String(o.track),
+          label: String(o.label === undefined || o.label === null ? "" : o.label),
+          labelColor: o.labelColor === undefined || o.labelColor === null ? null : String(o.labelColor),
+          labelSize: Number(o.labelSize) || 14,
+        });
+        return b;
+      },
       row: function (a, c) {
         const [fn, opts] = stackArgs(a, c);
         const s = makeStack("row", opts);

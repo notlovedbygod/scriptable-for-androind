@@ -298,6 +298,8 @@ private fun NodeView(node: WidgetNode, render: RenderContext, modifier: GlanceMo
             }
         }
         is SpacerNode -> Spacer(modifier.size((node.size ?: 0f).dp))
+        // Кольца заменяются картинками ещё при обработке снимка; сюда попадают только без файла.
+        is RingNode -> Spacer(modifier.size(node.size.dp))
         is StackNode -> {
             val flexible = node.children.any { it is SpacerNode && it.size == null }
             if (node.isRow) {

@@ -66,6 +66,24 @@ data class ImageNode(
     val file: String? = null,
 ) : WidgetNode()
 
+/**
+ * Кольцо прогресса с подписью в центре. Glance не умеет рисовать дуги, поэтому Kotlin заранее
+ * рендерит кольцо в PNG и подменяет узел на [ImageNode] (см. WidgetImageProcessor).
+ */
+@Serializable
+@SerialName("ring")
+data class RingNode(
+    /** 0..1 */
+    val progress: Float = 0f,
+    val size: Float = 64f,
+    val thickness: Float = 6f,
+    val color: String? = null,
+    val track: String? = null,
+    val label: String = "",
+    val labelColor: String? = null,
+    val labelSize: Float = 14f,
+) : WidgetNode()
+
 @Serializable
 @SerialName("stack")
 data class StackNode(

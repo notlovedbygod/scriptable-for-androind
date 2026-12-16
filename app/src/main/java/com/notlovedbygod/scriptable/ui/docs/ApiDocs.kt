@@ -208,6 +208,11 @@ val API_DOCS: List<ApiSection> = listOf(
                 "w.image(\"https://picsum.photos/200\", { width: 48, height: 48, cornerRadius: 24 });",
             ),
             ApiEntry(
+                "w.ring(progress, { size, thickness, color, track, label, labelColor, labelSize })",
+                "Кольцо прогресса (progress 0…1) с подписью в центре. Рисуется картинкой на телефоне.",
+                "w.ring(0.24, { size: 64, color: \"#10A37F\", label: \"24%\" });",
+            ),
+            ApiEntry(
                 "w.row(fn, { gap, align }) / w.column(fn, { gap, align })",
                 "Горизонтальный/вертикальный блок. Для row align: \"top\" | \"center\" | \"bottom\".",
                 "w.row((r) => {\n  r.text(\"☀️\", { size: 24 });\n  r.spacer();\n  r.text(\"+21°\", { size: 24 });\n}, { align: \"center\" });",
