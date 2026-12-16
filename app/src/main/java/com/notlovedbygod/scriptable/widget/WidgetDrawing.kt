@@ -88,15 +88,15 @@ object DrawingRenderer {
      * fill: false без stroke — обводка цветом color; без цветов — белая заливка.
      */
     private fun shape(op: DrawOp, draw: (Paint) -> Unit) {
-        val color = parseColorOrNull(op.color)
+        val opColor = parseColorOrNull(op.color)
         val strokeColor: Int? = when {
             op.stroke != null -> parseColorOrNull(op.stroke)
-            !op.fill -> color ?: DEFAULT_COLOR
+            !op.fill -> opColor ?: DEFAULT_COLOR
             else -> null
         }
         val fillColor: Int? = when {
             !op.fill -> null
-            color != null -> color
+            opColor != null -> opColor
             strokeColor == null -> DEFAULT_COLOR
             else -> null
         }
