@@ -456,6 +456,8 @@
   }
 
   const CARD_DEFAULTS = { background: "#1FFFFFFF", padding: 12, cornerRadius: 16, fill: true };
+  const BUTTON_ACTIONS = ["refresh"];
+  const BUTTON_BACKGROUND = "#1FFFFFFF";
 
   function builderFor(node) {
     let self = null;
@@ -551,6 +553,26 @@
           width: o.width === undefined || o.width === null ? null : Number(o.width),
           height: o.height === undefined || o.height === null ? null : Number(o.height),
           ops: st.ops.slice(),
+        });
+        return self;
+      },
+      button: function (label, opts) {
+        const o = opts || {};
+        const action = o.action === undefined || o.action === null ? "refresh" : String(o.action);
+        if (BUTTON_ACTIONS.indexOf(action) < 0) {
+          throw new TypeError("w.button: неизвестное действие \"" + action + "\". Поддерживается: " +
+            BUTTON_ACTIONS.map(function (a) { return "\"" + a + "\""; }).join(", "));
+        }
+        node.children.push({
+          type: "button",
+          text: String(label === undefined || label === null ? "" : label),
+          action: action,
+          size: Number(o.size) || 14,
+          color: colorOrNull(o.color),
+          // background: null — кнопка без фона.
+          background: o.background === undefined ? BUTTON_BACKGROUND : colorOrNull(o.background),
+          padding: numOr(o.padding, 6),
+          cornerRadius: numOr(o.cornerRadius, 8),
         });
         return self;
       },

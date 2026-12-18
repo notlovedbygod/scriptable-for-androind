@@ -106,6 +106,30 @@ data class DividerNode(
     val thickness: Float = 1f,
 ) : WidgetNode()
 
+/** Действия кнопок w.button(). */
+object WidgetActions {
+    /** Перезапустить скрипт этого экземпляра виджета прямо по нажатию. */
+    const val REFRESH = "refresh"
+    val ALL = setOf(REFRESH)
+}
+
+/**
+ * Интерактивная кнопка. Нажатие обрабатывает [WidgetButtonAction] (Glance ActionCallback),
+ * приложение при этом не открывается.
+ */
+@Serializable
+@SerialName("button")
+data class ButtonNode(
+    val text: String,
+    val action: String = WidgetActions.REFRESH,
+    val size: Float = 14f,
+    val color: String? = null,
+    /** null — кнопка без фона. */
+    val background: String? = null,
+    val padding: Float = 6f,
+    val cornerRadius: Float = 8f,
+) : WidgetNode()
+
 /** Одна операция рисования draw.* (поля, не нужные операции, остаются по умолчанию). */
 @Serializable
 data class DrawOp(

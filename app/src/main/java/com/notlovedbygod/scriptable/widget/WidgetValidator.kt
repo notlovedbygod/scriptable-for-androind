@@ -12,6 +12,7 @@ object WidgetValidator {
     const val DEFAULT_REFRESH_MINUTES = 30
     const val MAX_REFRESH_MINUTES = 24 * 60
     private const val MAX_TEXT = 1000
+    private const val MAX_BUTTON_TEXT = 40
     const val MAX_DRAW_OPS = 400
     const val MAX_DRAW_SIZE = 400f
     private const val MAX_POINTS = 1000
@@ -83,6 +84,21 @@ object WidgetValidator {
                 )
                 is DividerNode -> node.copy(thickness = node.thickness.finiteOr(1f).coerceIn(0.5f, 20f))
                 is DrawingNode -> normalizeDrawing(node, warnings)
+                is ButtonNode -> {
+                    val action = if (node.action in WidgetActions.ALL) {
+                        node.action
+                    } else {
+                        warnings += "w.button: неизвестное действие \"${node.action}\" — используется \"${WidgetActions.REFRESH}\""
+                        WidgetActions.REFRESH
+                    }
+                    node.copy(
+                        text = node.text.take(MAX_BUTTON_TEXT),
+                        action = action,
+                        size = node.size.finiteOr(14f).coerceIn(6f, 48f),
+                        padding = node.padding.finiteOr(6f).coerceIn(0f, 24f),
+                        cornerRadius = node.cornerRadius.finiteOr(8f).coerceIn(0f, 100f),
+                    )
+                }
             }
         }
     }

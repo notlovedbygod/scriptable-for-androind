@@ -264,6 +264,15 @@ val API_DOCS: List<ApiSection> = listOf(
                 "const d = draw.create(100, 40);\nd.polyline([[0, 30], [50, 10], [100, 20]], { color: \"#10A37F\" });\nw.drawing(d, { width: 200, height: 80 });",
             ),
             ApiEntry(
+                "w.button(label, { action, size, color, background, padding, cornerRadius })",
+                "Кнопка внутри виджета, работает и в w.row()/w.column(). action: \"refresh\" (по умолчанию) — " +
+                    "сразу перезапустить скрипт этого виджета, не открывая приложение и не дожидаясь планового " +
+                    "обновления. Пока скрипт выполняется, на экране остаётся прежний виджет, а кнопки тускнеют и " +
+                    "не реагируют на нажатия. background по умолчанию полупрозрачный белый (null — без фона), " +
+                    "padding 6, cornerRadius 8 (скругление на Android 12+).",
+                "w.row((r) => {\n  r.text(\"Курс\", { weight: \"bold\" });\n  r.spacer();\n  r.button(\"↻\", { action: \"refresh\", size: 14, color: \"#FFFFFF\" });\n}, { align: \"center\" });",
+            ),
+            ApiEntry(
                 "w.row(fn, opts) / w.column(fn, opts)",
                 "Горизонтальный/вертикальный блок. opts: gap, align (для row: \"top\" | \"center\" | \"bottom\"), " +
                     "background, padding, cornerRadius (скругление на Android 12+), fill: true — на всю ширину.",
@@ -282,7 +291,7 @@ val API_DOCS: List<ApiSection> = listOf(
             ApiEntry("widget.set(w)", "Передать виджет на главный экран.", "widget.set(w);"),
             ApiEntry(
                 "widget.supports(name)",
-                "Есть ли в этой версии приложения элемент виджета (\"ring\", \"progress\", \"card\", \"drawing\"…).",
+                "Есть ли в этой версии приложения элемент виджета (\"ring\", \"progress\", \"card\", \"drawing\", \"button\"…).",
                 "if (!widget.supports(\"drawing\")) w.text(\"Обновите приложение\");",
             ),
         ),

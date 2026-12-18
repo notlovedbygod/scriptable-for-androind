@@ -17,8 +17,11 @@ import com.notlovedbygod.scriptable.runtime.RunRequest
 import com.notlovedbygod.scriptable.runtime.RunSession
 import com.notlovedbygod.scriptable.runtime.RunSource
 import com.notlovedbygod.scriptable.runtime.RunStatus
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -82,7 +85,17 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
 
 /** Запускает скрипт виджета без интерфейса и сохраняет результат. */
 object WidgetRefresher {
+    /**
+     * Обновления одного виджета идут строго по очереди: WorkManager и кнопка w.button могут
+     * запустить их одновременно, а параллельная запись снимка и папок картинок испортила бы виджет.
+     */
+    private val locks = ConcurrentHashMap<Int, Mutex>()
+
     suspend fun refresh(context: Context, appWidgetId: Int) {
+        locks.getOrPut(appWidgetId) { Mutex() }.withLock { refreshLocked(context, appWidgetId) }
+    }
+
+    private suspend fun refreshLocked(context: Context, appWidgetId: Int) {
         val app = context.container
         val store = app.widgets
         val config = store.config(appWidgetId)

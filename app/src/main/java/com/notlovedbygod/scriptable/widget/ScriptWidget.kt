@@ -17,11 +17,13 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.Action
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -69,13 +71,19 @@ class ScriptWidget : GlanceAppWidget() {
         provideContent {
             // Метка времени в состоянии Glance меняется при каждом обновлении данных,
             // что заставляет композицию перечитать снимок с диска.
-            val stamp = currentState<Preferences>()[STAMP_KEY] ?: 0L
-            WidgetContent(context, appWidgetId, WidgetStateCache.get(context, appWidgetId, stamp))
+            val prefs = currentState<Preferences>()
+            val stamp = prefs[STAMP_KEY] ?: 0L
+            // Флаг «идёт обновление по кнопке» меняет только вид кнопок; снимок берётся из кэша
+            // по той же метке, поэтому прежний интерфейс остаётся на экране до конца обновления.
+            val busy = WidgetButtonRefresh.isBusy(prefs[BUSY_KEY])
+            WidgetContent(context, appWidgetId, WidgetStateCache.get(context, appWidgetId, stamp), busy)
         }
     }
 
     companion object {
         val STAMP_KEY = longPreferencesKey("snapshot_stamp")
+        /** Время начала обновления по кнопке w.button (нет ключа — обновление не идёт). */
+        val BUSY_KEY = longPreferencesKey("button_refresh_since")
         private val SMALL = DpSize(110.dp, 110.dp)
         private val MEDIUM = DpSize(250.dp, 110.dp)
         private val LARGE = DpSize(250.dp, 250.dp)
@@ -147,10 +155,10 @@ private val DEFAULT_BACKGROUND = Color(0xFF1E1E2E)
 private val MESSAGE_TEXT = Color(0xFFE6E6F0)
 private val OPENABLE_SCHEMES = setOf("http", "https", "mailto", "tel", "geo", "sms", "market")
 
-private class RenderContext(val images: Map<String, Bitmap>, val textColor: Color)
+private class RenderContext(val images: Map<String, Bitmap>, val textColor: Color, val busy: Boolean)
 
 @Composable
-private fun WidgetContent(context: Context, appWidgetId: Int, state: WidgetViewState) {
+private fun WidgetContent(context: Context, appWidgetId: Int, state: WidgetViewState, busy: Boolean) {
     when (state) {
         WidgetViewState.Unconfigured -> Message(
             title = "Scriptable",
@@ -171,7 +179,7 @@ private fun WidgetContent(context: Context, appWidgetId: Int, state: WidgetViewS
             }
             Message(title = "⚠ Ошибка скрипта", text = state.message, action = actionStartActivity(intent))
         }
-        is WidgetViewState.Ready -> TreeContent(context, state)
+        is WidgetViewState.Ready -> TreeContent(context, state, busy)
     }
 }
 
@@ -203,13 +211,13 @@ private fun Message(title: String, text: String, action: Action) {
 }
 
 @Composable
-private fun TreeContent(context: Context, state: WidgetViewState.Ready) {
+private fun TreeContent(context: Context, state: WidgetViewState.Ready, busy: Boolean) {
     val tree = state.tree
     val background = parseColorOrNull(tree.background.color)
         ?: tree.background.gradient?.colors?.firstOrNull()?.let(::parseColorOrNull)
     val backgroundColor = background?.let { Color(it) } ?: DEFAULT_BACKGROUND
     val textColor = if (background == null || isDarkColor(background)) Color.White else Color(0xFF1B1B1F)
-    val render = RenderContext(state.images, textColor)
+    val render = RenderContext(state.images, textColor, busy)
 
     Box(
         modifier = GlanceModifier
@@ -328,6 +336,7 @@ private fun NodeView(node: WidgetNode, render: RenderContext, modifier: GlanceMo
             }
             Box(modifier = line.background(color)) {}
         }
+        is ButtonNode -> ButtonView(node, render, modifier)
         is StackNode -> {
             val flexible = node.children.any { it is SpacerNode && it.size == null }
             val wide = node.fill || (flexible && node.isRow)
@@ -353,6 +362,44 @@ private fun NodeView(node: WidgetNode, render: RenderContext, modifier: GlanceMo
         }
     }
 }
+
+/**
+ * Кнопка w.button(). Как и у блоков, отступ gap задан паддингом [modifier], поэтому фон и область
+ * нажатия рисуются во вложенном блоке. Во время обновления кнопка тускнеет и не нажимается.
+ */
+@Composable
+private fun ButtonView(node: ButtonNode, render: RenderContext, modifier: GlanceModifier) {
+    val baseColor = parseColorOrNull(node.color)?.let { Color(it) } ?: render.textColor
+    val textColor = if (render.busy) baseColor.copy(alpha = baseColor.alpha * BUSY_ALPHA) else baseColor
+    var inner: GlanceModifier = GlanceModifier
+    parseColorOrNull(node.background)?.let { argb ->
+        val background = Color(argb)
+        inner = inner.background(if (render.busy) background.copy(alpha = background.alpha * BUSY_ALPHA) else background)
+    }
+    if (node.cornerRadius > 0f) inner = inner.cornerRadius(node.cornerRadius.dp)
+    inner = inner.paddingIfPositive(node.padding)
+    if (!render.busy) {
+        inner = inner.clickable(
+            actionRunCallback<WidgetButtonAction>(actionParametersOf(WidgetButtonAction.ACTION_KEY to node.action)),
+        )
+    }
+    Box(modifier = modifier) {
+        Box(modifier = inner, contentAlignment = Alignment.Center) {
+            Text(
+                text = node.text,
+                style = TextStyle(
+                    color = ColorProvider(textColor),
+                    fontSize = node.size.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                ),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private const val BUSY_ALPHA = 0.4f
 
 @Composable
 private fun StackLayout(node: StackNode, render: RenderContext, modifier: GlanceModifier) {
